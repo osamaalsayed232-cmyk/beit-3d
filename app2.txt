@@ -1,3 +1,9 @@
+function woodTex(hex){const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');g.fillStyle=hex;g.fillRect(0,0,512,512);
+for(let i=0;i<140;i++){const x=rnd()*512;g.strokeStyle=rgba(rnd()<.5?'#000000':'#ffffff',0.04+rnd()*0.1);g.lineWidth=0.6+rnd()*2.2;g.beginPath();g.moveTo(x,0);
+for(let y=0;y<=512;y+=64)g.lineTo(x+Math.sin(y/90+i)*6,y);g.stroke();}
+const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;}
+
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7},o));
 const doorMat=M('#e8dac5',{roughness:.12,metalness:.05}),carcMat=M('#e2d4bf',{roughness:.3}),innerMat=M('#f1eee8',{roughness:.6});
 const topMat=new THREE.MeshStandardMaterial({map:marbleTex(false,[1,1]),roughness:.15});
 const splashMat=new THREE.MeshStandardMaterial({map:marbleTex(false,[2,1]),roughness:.2});
@@ -291,5 +297,3 @@ function drawPlan(){
   for(const it of st.items){const s=sel&&sel.k==='i'&&sel.id===it.id,bk=[[it.x,it.z,it.x+it.w,it.z],[it.x+it.w,it.z,it.x+it.w,it.z+it.d],[it.x,it.z+it.d,it.x+it.w,it.z+it.d],[it.x,it.z,it.x,it.z+it.d]][it.o];
     const shapeSvg=(it.k==='cvan'||it.k==='wvan')?`<path d="${it.k==='wvan'?wvanPath(it):cvanPath(it)}" fill="${it.c}" fill-opacity=".9" stroke="${s?'var(--acc)':'#3d3730'}" stroke-width="${(s?3:1.2)*k}"/><rect x="${it.x}" y="${it.z}" width="${it.w}" height="${it.d}" fill="transparent" stroke="${s?'var(--acc)':'none'}" stroke-dasharray="${4*k}" stroke-width="${k}"/>`:`<rect x="${it.x}" y="${it.z}" width="${it.w}" height="${it.d}" fill="${it.c}" fill-opacity="${it.k==='rug'?.5:.85}" stroke="${s?'var(--acc)':'#3d3730'}" stroke-width="${(s?3:1.2)*k}"/>`;
     g+=`<g data-k="i" data-id="${it.id}" style="cursor:move">${shapeSvg}<line x1="${bk[0]}" y1="${bk[1]}" x2="${bk[2]}" y2="${bk[3]}" stroke="#3d3730" stroke-width="${4*k}"/>`;
-    const fz=Math.min(fs*.85,it.w/6,it.d/2.2);g+=`<text x="${it.x+it.w/2}" y="${it.z+it.d/2}" font-size="${fz}" text-anchor="middle" dominant-baseline="middle" fill="${['tv','vitrine'].includes(it.k)?'#fff':'#1b2230'}" font-weight="600" pointer-events="none">${esc(it.n)}</text></g>`;
-    if(s){const R=roomOf(it);if(R){const t=[[it.x-R.x,R.x,it.x,it.z+it.d/2],[R.x+R.w-it.x-it.w,it.x+it.w,R.x+R.w,it.z+it.d/2],[it.z-R.z,it.x+it.w/2,R.z,it.x+it.w/2],[R.z+R.d-it.z-it.d,it.x+it.w/2,it.z+it.d,it.x+it.w/2]];
