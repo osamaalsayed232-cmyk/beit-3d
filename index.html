@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>البيت 3D</title>
+<meta name="claude:search" content="نموذج ثلاثي الأبعاد لشقة كاملة بمقاساتها الحقيقية بالسنتي، فيه وضع تعديل: تسحب الأوض وتلفها وتغير مقاسها، وتحط بيبان وشبابيك وفتحات وأقواس في أي حيطة. تلف حوالين البيت أو تشوفه من فوق كمسقط أو تقيس أي مسافة. يشبه برامج تصميم الشقق والمخططات المعمارية. Apartment 3D floor plan editor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9edf1,#13161a);--paper:light-dark(#ffffff,#1c2026);--ink:light-dark(#1b2230,#e8ecf2);--mute:light-dark(#5b6472,#9ba4b3);--line:light-dark(#d7dce3,#2d333c);--grid:light-dark(#e3e8ee,#232930);--acc:#e4572e;--win:#159e94}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--paper);cursor:pointer;font-weight:600}
+button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select{font-size:16px;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--paper);width:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:1440px;margin:auto;padding:18px 20px 10px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+h1{margin:0;font-size:clamp(26px,4vw,42px);line-height:1.05}
+header p{margin:4px 0 0;color:var(--mute)}
+.kpi{display:flex;flex-wrap:wrap;gap:20px;color:var(--mute);font-size:14px}.kpi b{display:block;color:var(--ink);font-size:24px;line-height:1.1}
+main{max-width:1440px;margin:auto;padding:0 20px 28px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){main{grid-template-columns:minmax(0,1fr) 350px}}
+.stage{background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:10px;border-bottom:1px solid var(--line)}.bar .sp{flex:1}
+#view{position:relative;height:min(76vh,800px);min-height:440px}
+#view canvas{display:block;width:100%;height:100%;touch-action:none}
+#plan{position:absolute;inset:0;width:100%;height:100%;display:none;touch-action:none;user-select:none;background:var(--paper)}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
+#pad{position:absolute;left:14px;bottom:14px;display:flex;flex-direction:column;align-items:center;gap:6px}#pad[hidden],#whint[hidden]{display:none}#pad div{display:flex;gap:6px}#pad button{width:54px;height:54px;padding:0;font-size:22px;background:rgba(255,255,255,.9);color:#1b2230;touch-action:none}
+#chips{position:absolute;top:10px;inset-inline:10px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}#chips[hidden]{display:none}#chips button{min-height:40px;background:rgba(255,255,255,.92);color:#1b2230;border-color:#0002}#chips button[aria-pressed=true]{background:#e4572e;color:#fff;border-color:#e4572e}
+#whint{position:absolute;bottom:12px;inset-inline:0;margin:auto;width:fit-content;max-width:92%;background:rgba(20,22,26,.75);color:#fff;font-size:14px;padding:6px 14px;border-radius:999px;pointer-events:none}
+#readout{position:absolute;bottom:10px;right:10px;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:14px;display:none}
+.foot{padding:8px 12px;font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+aside{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h2{margin:0 0 10px;font-size:19px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:10px}
+label input,label select{margin-top:4px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff}.del{color:var(--acc)}
+.note{font-size:14px;color:var(--mute);margin:4px 0 8px}
+.rooms{display:flex;flex-direction:column;gap:6px}
+.rooms button{display:flex;justify-content:space-between;align-items:center;text-align:start}
+.lnk{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600}
+.rooms small{color:var(--mute);font-weight:400}
+.tag{font-size:12px;background:#ffe9b8;color:#6b4b00;border-radius:6px;padding:1px 6px;margin-inline-start:6px}
+#meas{margin:0;padding-inline-start:20px}
+</style>
+<header>
+  <div><h1>البيت كله — 3D بالمقاس الحقيقي</h1><p>المقاسات من جوه كل أوضة بالسنتي • اضغط "✏️ تعديل" عشان تحرك وتغيّر أي حاجة</p></div>
+  <div class="kpi"><div><b id="kA">—</b>مساحة الأوض م²</div><div><b id="kO">—</b>أبعاد البيت من بره</div></div>
+</header>
+<main>
+  <section class="stage">
+    <div class="bar">
+      <button type="button" id="v3d" aria-pressed="true">3D</button>
+      <button type="button" id="vtop" aria-pressed="false">من فوق</button>
+      <button type="button" id="vwalk" aria-pressed="false">👀 شوف من جوه</button>
+      <button type="button" id="vedit" aria-pressed="false">✏️ تعديل</button>
+      <button type="button" id="cut" aria-pressed="false">حيطان واطية</button>
+      <span class="sp"></span>
+      <button type="button" id="undo">↶ تراجع</button>
+      <button type="button" id="redo">↷ إعادة</button>
+      <button type="button" id="mtool" aria-pressed="false">📏 قياس</button>
+      <button type="button" id="isoOff" class="pri" hidden>↩ البيت كله</button>
+    </div>
+    <div id="view"><div id="load">جاري تحميل البيت…</div><svg id="plan" xmlns="http://www.w3.org/2000/svg"></svg><div id="readout"></div>
+      <div id="pad" hidden><button type="button" data-m="f" aria-label="لقدام">⬆</button><div><button type="button" data-m="l" aria-label="لف شمال">⟲</button><button type="button" data-m="b" aria-label="لورا">⬇</button><button type="button" data-m="r" aria-label="لف يمين">⟳</button></div></div>
+      <div id="chips" hidden></div><div id="whint" hidden>اختار الأوضة من فوق • اسحب عشان تلف جوه الأوضة • عجلة الماوس أو صباعين للتقريب</div></div>
+    <div class="foot" id="foot"></div>
+  </section>
+  <aside>
+    <div class="card" id="panel"></div>
+    <div class="card" id="dlCard"><h2>افتح على الموبايل أو ابعت لحد</h2>
+      <p class="note">كل لينك بيفتح الأوضة لوحدها 3D على أي موبايل أو كمبيوتر من غير تحميل.</p>
+      <div class="rooms"><a class="lnk" href="https://claude.ai/artifact/NVTwiprewbeHucnNBuCEvm#all" target="_blank" rel="noopener">الشقة كلها ↗</a><a class="lnk" href="https://claude.ai/artifact/NVTwiprewbeHucnNBuCEvm#salon" target="_blank" rel="noopener">الصالة ↗</a><a class="lnk" href="https://claude.ai/artifact/NVTwiprewbeHucnNBuCEvm#bed" target="_blank" rel="noopener">غرفة النوم ↗</a><a class="lnk" href="https://claude.ai/artifact/NVTwiprewbeHucnNBuCEvm#kids" target="_blank" rel="noopener">غرفة الأطفال ↗</a><a class="lnk" href="https://claude.ai/artifact/NVTwiprewbeHucnNBuCEvm#kitchen" target="_blank" rel="noopener">المطبخ ↗</a><a class="lnk" href="https://claude.ai/artifact/NVTwiprewbeHucnNBuCEvm#bath" target="_blank" rel="noopener">الحمام ↗</a><a class="lnk" href="https://claude.ai/artifact/NVTwiprewbeHucnNBuCEvm#hall" target="_blank" rel="noopener">الطرقة ↗</a><a class="lnk" href="https://claude.ai/artifact/NVTwiprewbeHucnNBuCEvm#stairs" target="_blank" rel="noopener">السلم والبسطة ↗</a></div>
+      <p class="note">اللينكات دي بتوري التصميم زي ما اتحفظ آخر مرة من Claude. لو غيّرت حاجة بنفسك، قول لـClaude يحدّثها.</p>
+      <div id="glbBox" hidden><h2 style="margin-top:14px">ملف 3D للمصمم</h2>
+      <label>إيه اللي تنزّله<select id="dlWhat"></select></label>
+      <div class="btns"><button type="button" id="dlGlb">⬇ ملف 3D للمصمم (GLB)</button></div>
+      <p class="note" id="dlMsg">بيفتح في برامج التصميم والرندر (Blender و3ds Max وSketchUp وD5 وLumion). التحميل ده من الكمبيوتر أضمن.</p></div></div>
+    <div class="card"><h2>قياساتك</h2><ol id="meas"></ol><button type="button" id="mclear" style="margin-top:8px">امسح القياسات</button></div>
+  </aside>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>Promise.all(['app1.txt','app2.txt','app3.txt'].map(f=>fetch(f+'?v='+Date.now()).then(r=>r.text()))).then(t=>{const s=document.createElement('script');s.textContent=t.join('');document.body.appendChild(s)});</script>
+</body>
+</html>
