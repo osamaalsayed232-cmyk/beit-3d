@@ -1,3 +1,114 @@
+      t.forEach(([v,a,b,c],j)=>{if(v<=0)return;const hz=j<2;g+=hz?`<line x1="${a}" y1="${c}" x2="${b}" y2="${c}" stroke="#2563eb" stroke-width="${1.2*k}" stroke-dasharray="${4*k} ${3*k}"/><text x="${(a+b)/2}" y="${c-6*k}" font-size="${fs*.8}" text-anchor="middle" fill="#2563eb" font-weight="700">${r(v)}</text>`:`<line x1="${c}" y1="${a}" x2="${c}" y2="${b}" stroke="#2563eb" stroke-width="${1.2*k}" stroke-dasharray="${4*k} ${3*k}"/><text x="${c+6*k}" y="${(a+b)/2}" font-size="${fs*.8}" fill="#2563eb" font-weight="700" dominant-baseline="middle">${r(v)}</text>`})}}}
+  svg.innerHTML=g}
+function toPlan(it,lx,lz){const cx=it.x+it.w/2,cz=it.z+it.d/2,o=it.o%4;const[c,sn]=[[1,0],[0,-1],[-1,0],[0,1]][o];return[cx+lx*c+lz*sn,cz-lx*sn+lz*c]}
+function wvanPts(it,u0=0,u1=1e9){const W=it.o%2?it.d:it.w,D=it.o%2?it.w:it.d,hw=W/2,hd=D/2,cr=Math.max(0,it.cr??30);u1=Math.min(u1,W);
+  const P=(it.prof||[[0,40],[95,40],[125,33],[160,40],[195,48],[215,35],[W,0]]).map(([u,t])=>new THREE.Vector2(Math.min(u,W),Math.min(t,D)));
+  const L=[];for(const p of new THREE.SplineCurve(P).getPoints(90)){const u=clamp(p.x,0,W),t=clamp(p.y,0,D);if(u>=u0&&u<=u1)L.push([u,t])}
+  L.push([u1,0]);if(u0<=0&&cr>0){for(let i=0;i<=12;i++){const a=1.5*Math.PI-i*(Math.PI/2)/12;L.push([cr+cr*Math.cos(a),cr+cr*Math.sin(a)])}}else L.push([u0,0]);
+  return L.map(([u,t])=>[u-hw,-hd+t])}
+function wvanPath(it){return 'M'+wvanPts(it).map(([x,z])=>toPlan(it,x,z).map(v=>v.toFixed(1)).join(' ')).join('L')+'Z'}
+function cvanPath(it){const W=it.o%2?it.d:it.w,D=it.o%2?it.w:it.d,hw=W/2,hd=D/2,cr=Math.max(0,it.cr??30),bd=Math.max(20,it.bd??50),ri=Math.max(cr,bd+10),pts=[];
+  const arc=(cx,cz,r,a0,a1)=>{for(let i=0;i<=12;i++){const a=a0+(a1-a0)*i/12;pts.push([cx+r*Math.cos(a),cz+r*Math.sin(a)])}};
+  pts.push([-hw,-hd]);if(cr>0)arc(hw-cr,-hd+cr,cr,-Math.PI/2,0);else pts.push([hw,-hd]);if(W<bd+ri)pts.push([hw,hd],[-hw,hd]);else{pts.push([hw,hd],[hw-bd,hd]);arc(hw-bd-ri,-hd+bd+ri,ri,0,-Math.PI/2);pts.push([-hw,-hd+bd])}
+  return 'M'+pts.map(([x,z])=>toPlan(it,x,z).map(v=>v.toFixed(1)).join(' ')).join('L')+'Z'}
+const roomOf=it=>st.rooms.find(R=>it.x+it.w/2>=R.x&&it.x+it.w/2<=R.x+R.w&&it.z+it.d/2>=R.z&&it.z+it.d/2<=R.z+R.d);
+const item=id=>st.items.find(q=>q.id===id);
+function pt(e){const m=svg.getScreenCTM().inverse(),p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(m);return{x:q.x,y:q.y}}
+svg.addEventListener('pointerdown',e=>{const el=e.target.closest('[data-k]');if(!el){if(sel){sel=null;drawPlan();updatePanel()}return}const p=pt(e);
+  if(el.dataset.k==='i'){const id=+el.dataset.id,it=item(id);sel={k:'i',id};drag={k:'i',id,s:p,ox:it.x,oz:it.z,o:JSON.stringify(st),sx:e.clientX,sy:e.clientY,moved:false}}
+  else if(el.dataset.k==='r'){const id=+el.dataset.id,R=room(id);sel={k:'r',id};drag={k:'r',id,s:p,ox:R.x,oz:R.z,o:JSON.stringify(st),sx:e.clientX,sy:e.clientY,moved:false,its:st.items.filter(it=>roomOf(it)===R).map(it=>[it,it.x,it.z])}}
+  else{const i=+el.dataset.i,o=st.ops[i],Sd=sidePts(room(o.room),o.side);sel={k:'o',i};drag={k:'o',i,g:(p.x-Sd.a.x)*Sd.d.x+(p.y-Sd.a.y)*Sd.d.y-o.off,o:JSON.stringify(st),sx:e.clientX,sy:e.clientY,moved:false}}
+  svg.setPointerCapture(e.pointerId);drawPlan();updatePanel()});
+svg.addEventListener('pointermove',e=>{if(!drag)return;if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<4)return;drag.moved=true;const p=pt(e),T=st.T;
+  if(drag.k==='r'){const R=room(drag.id);let x=snap(drag.ox+p.x-drag.s.x),z=snap(drag.oz+p.y-drag.s.y),bx=null,bz=null,dx=22,dz=22;
+    for(const o of st.rooms){if(o===R)continue;for(const c of[o.x+o.w+T,o.x-T-R.w,o.x,o.x+o.w-R.w]){const d=Math.abs(c-x);if(d<dx){dx=d;bx=c}}for(const c of[o.z+o.d+T,o.z-T-R.d,o.z,o.z+o.d-R.d]){const d=Math.abs(c-z);if(d<dz){dz=d;bz=c}}}
+    R.x=bx??x;R.z=bz??z;for(const[it,ix,iz]of drag.its){it.x=ix+R.x-drag.ox;it.z=iz+R.z-drag.oz}}
+  else if(drag.k==='i'){const it=item(drag.id);let x=snap(drag.ox+p.x-drag.s.x),z=snap(drag.oz+p.y-drag.s.y);const R=roomOf({...it,x,z});
+    if(R){for(const c of[R.x,R.x+R.w-it.w])if(Math.abs(c-x)<12)x=c;for(const c of[R.z,R.z+R.d-it.d])if(Math.abs(c-z)<12)z=c}
+    for(const o of st.items){if(o===it)continue;for(const c of[o.x+o.w,o.x-it.w])if(Math.abs(c-x)<8)x=c;for(const c of[o.z+o.d,o.z-it.d])if(Math.abs(c-z)<8)z=c}
+    it.x=x;it.z=z}
+  else{const o=st.ops[drag.i],R=room(o.room),Sd=sidePts(R,o.side);o.off=clamp(snap((p.x-Sd.a.x)*Sd.d.x+(p.y-Sd.a.y)*Sd.d.y-drag.g),0,sideLen(R,o.side)-o.w)}
+  drawPlan()});
+const endDrag=()=>{if(!drag)return;if(drag.moved){hist.push(drag.o);fut=[];commit()}drag=null;drawPlan();updatePanel()};
+svg.addEventListener('pointerup',endDrag);svg.addEventListener('pointercancel',endDrag);
+
+function rot(R){const w=R.w,h=R.d,cx=R.x+w/2,cz=R.z+h/2;R.w=h;R.d=w;R.x=snap(cx-R.w/2);R.z=snap(cz-R.d/2);delete R.r;
+  for(const o of st.ops){if(o.room!==R.id)continue;const old=o.side;o.side=(old+1)%4;if(old===1||old===3){o.off=h-o.off-o.w;if(o.hinge)o.hinge=o.hinge==='b'?'a':'b'}}}
+
+// ================= panel =================
+const panel=$('panel');
+function updatePanel(){
+  let h='';
+  if(sel&&sel.k==='r'&&room(sel.id)){const R=room(sel.id);
+    h=`<h2>${esc(R.n)}</h2><label>الاسم<input id="f-n" data-f="n" value="${esc(R.n)}"></label>
+    <div class="row"><label>العرض ↔ (سم)<input id="f-w" data-f="w" type="number" value="${r(R.w)}"></label><label>الطول ↕ (سم)<input id="f-d" data-f="d" type="number" value="${r(R.d)}"></label></div>
+    <label>نوع الأرضية<select id="f-f" data-f="f">${Object.entries(FT).map(([k,v])=>`<option value="${k}" ${R.f===k?'selected':''}>${v}</option>`).join('')}</select></label>
+    ${R.tmp?'<p class="note">المقاس ده مؤقت. اكتب المقاس الحقيقي.</p>':''}
+    ${R.f==='stair'?`<div class="btns"><button type="button" data-a="swapst" class="pri">⇅ بدّل الطالع والنازل</button><button type="button" data-a="landst">↔ انقل البسطة للناحية التانية</button></div><p class="note">دلوقتي: النازل جنب ${R.swap?'الحيطة اللي ورا':'الصالة'}، والبسطة ناحية ${R.land==='w'?'المطبخ':'الناحية التانية من المطبخ'}.</p>`:''}
+    <div class="btns"><button type="button" data-a="rot">⟳ لفّ (عرض ↔ طول)</button><button type="button" data-a="focus">شوفها 3D</button><button type="button" data-a="iso">👁 شوفها لوحدها</button></div>
+    <label>ضيف على الحيطة<select id="f-side">${SIDE.map((s,i)=>`<option value="${i}">الحيطة اللي ${s}</option>`).join('')}</select></label>
+    <div class="btns"><button type="button" data-a="add" data-v="door">+ باب</button><button type="button" data-a="add" data-v="win">+ شباك</button><button type="button" data-a="add" data-v="open">+ فتحة</button><button type="button" data-a="add" data-v="arch">+ قوس</button></div>
+    <label>ضيف أثاث في الأوضة دي<select id="f-lib">${Object.entries(LIB).map(([k,v])=>`<option value="${k}">${v.n} (${v.w}×${v.d})</option>`).join('')}</select></label>
+    <div class="btns"><button type="button" data-a="addi" class="pri">+ حط القطعة</button></div>
+    ${st.items.filter(it=>roomOf(it)===R).map(it=>`<button type="button" data-a="seli" data-v="${it.id}" style="margin:0 0 6px 6px">🪑 ${esc(it.n)}</button>`).join('')}
+    ${st.ops.map((o,i)=>o.room===R.id?`<button type="button" data-a="selo" data-v="${i}" style="margin:0 0 6px 6px">${esc(opName(i))} • ${SIDE[o.side]}</button>`:'').join('')}
+    <div class="btns"><button type="button" data-a="none">رجوع</button><button type="button" data-a="delr" class="del">احذف الأوضة</button></div>`}
+  else if(sel&&sel.k==='i'&&item(sel.id)){const it=item(sel.id),R=roomOf(it);
+    h=`<h2>${esc(it.n)} <span class="note">${R?esc(R.n):'بره الأوض'}</span></h2>
+    <label>الاسم<input id="f-in" data-f="i.n" value="${esc(it.n)}"></label>
+    <div class="row"><label>العرض (سم)<input id="f-iw" data-f="i.W" type="number" value="${r(it.o%2?it.d:it.w)}"></label><label>العمق (سم)<input id="f-id" data-f="i.D" type="number" value="${r(it.o%2?it.w:it.d)}"></label></div>
+    <div class="row"><label>الارتفاع (سم)<input id="f-ih" data-f="i.h" type="number" value="${r(it.h)}"></label><label>اللون<input id="f-ic" data-f="i.c" type="color" value="${it.c}"></label></div>
+    ${it.k==='cvan'?`<div class="row"><label>نص قطر الدوران (سم)<input id="f-icr" data-f="i.cr" type="number" value="${r(it.cr??30)}"></label><label>عمق التسريحة (سم)<input id="f-ibd" data-f="i.bd" type="number" value="${r(it.bd??50)}"></label></div><p class="note">العرض والعمق فوق هما طول ضلعي التسريحة على الحيطتين. خلّي نص القطر زي دوران الأوضة (30) عشان تلزق في الركن.</p>`:''}
+    ${it.k==='bunkst'?`<label>عرض السلم (سم)<input id="f-isl" data-f="i.sl" type="number" value="${r(it.sl??70)}"></label>`:''}
+    ${it.k==='cward'?`<label>عرض الرف المدوّر (سم)<input id="f-isl2" data-f="i.sl" type="number" value="${r(it.sl??40)}"></label><div class="btns"><button type="button" data-a="flipsh">⇄ الرف للناحية التانية</button></div>`:''}
+    ${R?`<p class="note">بعدها عن الحيطة الشمال ${r(it.x-R.x)} • اليمين ${r(R.x+R.w-it.x-it.w)} • اللي فوق ${r(it.z-R.z)} • اللي تحت ${r(R.z+R.d-it.z-it.d)} سم</p>`:''}
+    <div class="btns"><button type="button" data-a="roti">⟳ لفّ 90°</button><button type="button" data-a="dupi">نسخة</button><button type="button" data-a="deli" class="del">احذفها</button></div>
+    ${R?`<div class="btns"><button type="button" data-a="selr" data-v="${R.id}">رجوع للأوضة</button></div>`:''}`}
+  else if(sel&&sel.k==='o'&&st.ops[sel.i]){const o=st.ops[sel.i],R=room(o.room),L=sideLen(R,o.side),from=o.side%2?'الركن اللي فوق':'الركن الشمال',to=o.side%2?'الركن اللي تحت':'الركن اليمين';
+    h=`<h2>${esc(opName(sel.i))} <span class="note">${esc(R.n)} • الحيطة اللي ${SIDE[o.side]}</span></h2>
+    <label>النوع<select id="f-t" data-f="o.t">${Object.entries(OT).map(([k,v])=>`<option value="${k}" ${o.t===k?'selected':''}>${v}</option>`).join('')}</select></label>
+    <div class="row"><label>بعده عن ${from}<input id="f-off" data-f="o.off" type="number" value="${r(o.off)}"></label><label>العرض (سم)<input id="f-ow" data-f="o.w" type="number" value="${r(o.w)}"></label></div>
+    <p class="note">الباقي لحد ${to}: <b>${r(L-o.off-o.w)} سم</b></p>
+    <div class="row"><label>الارتفاع (سم)<input id="f-oh" data-f="o.h" type="number" value="${r(o.h||210)}"></label>${o.t==='win'?`<label>بعده عن الأرض<input id="f-sill" data-f="o.sill" type="number" value="${r(o.sill||100)}"></label>`:'<span></span>'}</div>
+    ${o.t==='door'?`<div class="row"><label>بيفتح<select id="f-sw" data-f="o.sw"><option value="in" ${o.sw!=='out'?'selected':''}>لجوه ${esc(R.n)}</option><option value="out" ${o.sw==='out'?'selected':''}>لبره</option></select></label><label>المفصلة<select id="f-hg" data-f="o.hinge"><option value="a" ${o.hinge!=='b'?'selected':''}>ناحية ${from.replace('الركن ','')}</option><option value="b" ${o.hinge==='b'?'selected':''}>ناحية ${to.replace('الركن ','')}</option></select></label></div>`:''}
+    <label>نقله لحيطة تانية<select id="f-os" data-f="o.side">${SIDE.map((s,i)=>`<option value="${i}" ${o.side===i?'selected':''}>الحيطة اللي ${s}</option>`).join('')}</select></label>
+    <div class="btns"><button type="button" data-a="selr" data-v="${o.room}">رجوع للأوضة</button><button type="button" data-a="delo" class="del">احذفه</button></div>`}
+  else{sel=null;
+    h=`<h2>الأوض</h2><p class="note">${mode==='edit'?'اضغط على أي أوضة في الرسمة أو من هنا. عشان تحط أثاث: اختار الأوضة وبعدين "+ حط القطعة".':'اضغط "✏️ تعديل" فوق عشان تحرك وتغيّر. أو اضغط على أوضة هنا عشان تروحلها.'}</p>
+    <div class="rooms">${st.rooms.map(R=>`<button type="button" data-a="pick" data-v="${R.id}"><span>${esc(R.n)}${R.tmp?'<span class="tag">مؤقت</span>':''}</span><small dir="ltr">${r(R.w)} × ${r(R.d)}</small></button>`).join('')}</div>
+    <div class="btns" style="margin-top:12px"><button type="button" data-a="newroom">+ أوضة جديدة</button></div>
+    <div class="row"><label>سُمك الحيطة (سم)<input id="f-T" data-f="T" type="number" value="${st.T}"></label><label>ارتفاع السقف (سم)<input id="f-H" data-f="H" type="number" value="${st.H}"></label></div>
+    <div class="btns"><button type="button" data-a="reset" class="del">رجّع التصميم الأصلي</button></div>`}
+  panel.innerHTML=h;$('undo').disabled=!hist.length;$('redo').disabled=!fut.length}
+function updateAll(){if(mode==='edit')drawPlan();else build();updatePanel()}
+panel.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
+  if(a==='none'){sel=null;updatePanel();if(mode==='edit')drawPlan();return}
+  if(a==='selo'){sel={k:'o',i:+v};updatePanel();if(mode==='edit')drawPlan();return}
+  if(a==='seli'){sel={k:'i',id:+v};if(mode!=='edit')setView('edit');else{updatePanel();drawPlan()}return}
+  if(a==='selr'){sel={k:'r',id:+v};updatePanel();if(mode==='edit')drawPlan();return}
+  if(a==='pick'){sel={k:'r',id:+v};if(mode==='edit'){drawPlan();updatePanel()}else{const R=room(+v);if(mode==='walk'){enterRoom(R);sel=null;updatePanel()}else setView(mode,{x:S(R.x+R.w/2),z:S(R.z+R.d/2)})}return}
+  if(a==='focus'){const R=room(sel.id);setView('3d',{x:S(R.x+R.w/2),z:S(R.z+R.d/2)});return}
+  if(a==='iso'){isolate(sel.id);return}
+  save();const R=sel&&sel.k==='r'?room(sel.id):null;
+  if(a==='swapst'&&R)R.swap=R.swap?0:1;
+  else if(a==='landst'&&R)R.land=R.land==='w'?'e':'w';
+  else if(a==='rot'&&R)rot(R);
+  else if(a==='add'&&R){const sd=+$('f-side').value,L=sideLen(R,sd),w=Math.min({door:90,win:120,open:100,arch:100}[v],L);const o={room:R.id,side:sd,off:snap((L-w)/2),w,t:v,h:v==='win'?120:v==='arch'?225:210};if(v==='win')o.sill=100;if(v==='door'){o.hinge='a';o.sw='in'}st.ops.push(o);sel={k:'o',i:st.ops.length-1}}
+  else if(a==='addi'&&R){const L=LIB[$('f-lib').value],id=Math.max(0,...st.items.map(q=>q.id))+1,w=Math.min(L.w,R.w),d=Math.min(L.d,R.d);const ni={id,n:L.n,k:L.k,w,d,h:L.h,c:L.c,o:0,x:snap(R.x+(R.w-w)/2),z:R.z};if(L.cr!=null){ni.cr=R.r||L.cr;ni.bd=L.bd;ni.x=R.x+R.w-w}if(L.sl)ni.sl=L.sl;st.items.push(ni);sel={k:'i',id};if(mode!=='edit')setView('edit')}
+  else if(a==='flipsh'){const it=item(sel.id);it.es=(it.es??-1)<0?1:-1}
+  else if(a==='roti'){const it=item(sel.id),cx=it.x+it.w/2,cz=it.z+it.d/2;[it.w,it.d]=[it.d,it.w];it.o=(it.o+1)%4;it.x=snap(cx-it.w/2);it.z=snap(cz-it.d/2)}
+  else if(a==='dupi'){const it=item(sel.id),id=Math.max(0,...st.items.map(q=>q.id))+1;st.items.push({...it,id,x:it.x+20,z:it.z+20});sel={k:'i',id}}
+  else if(a==='deli'){const it=item(sel.id),R=roomOf(it);st.items=st.items.filter(q=>q!==it);sel=R?{k:'r',id:R.id}:null}
+  else if(a==='delr'&&R){st.rooms=st.rooms.filter(q=>q!==R);sel=null}
+  else if(a==='delo'){const rm=st.ops[sel.i].room;st.ops.splice(sel.i,1);sel={k:'r',id:rm}}
+  else if(a==='newroom'){const id=Math.max(0,...st.rooms.map(q=>q.id))+1,x1=Math.max(...st.rooms.map(q=>q.x+q.w));st.rooms.push({id,n:'أوضة '+id,x:snap(x1+80),z:0,w:300,d:300,f:'wood',tmp:1});sel={k:'r',id};if(mode!=='edit')setView('edit')}
+  else if(a==='reset'){st=DEF();sel=null}
+  commit()});
+panel.addEventListener('change',e=>{const f=e.target.dataset.f;if(!f)return;const v=e.target.value;save();
+  if(f==='T')st.T=clamp(+v||15,5,60);else if(f==='H')st.H=clamp(+v||293,200,500);
+  else if(sel&&sel.k==='r'){const R=room(sel.id);if(f==='n')R.n=v||R.n;else if(f==='f')R.f=v;else{R[f]=Math.max(30,+v||R[f]);delete R.tmp;if(R.r)R.r=Math.min(R.r,R.w,R.d)}}
+  else if(sel&&sel.k==='i'){const it=item(sel.id),key=f.slice(2);if(key==='n')it.n=v||it.n;else if(key==='c')it.c=v;else if(key==='h')it.h=Math.max(1,+v||it.h);else if(['cr','bd','sl'].includes(key))it[key]=Math.max(0,+v||0);else{const val=Math.max(5,+v||5),cx=it.x+it.w/2,cz=it.z+it.d/2;const alongW=(key==='W')!==(it.o%2===1);if(alongW)it.w=val;else it.d=val;it.x=snap(cx-it.w/2);it.z=snap(cz-it.d/2)}}
+  else if(sel&&sel.k==='o'){const key=f.slice(2),o=st.ops[sel.i];if(['t','sw','hinge'].includes(key)){o[key]=v;if(key==='t'){if(v==='win'){o.sill=o.sill||100;o.h=120}else if(v==='door'){o.hinge=o.hinge||'a';o.sw=o.sw||'in';o.h=210}else o.h=v==='arch'?225:210}}else if(key==='side'){o.side=+v}else o[key]=+v||0}
   commit()});
 function undo(){if(!hist.length)return;fut.push(JSON.stringify(st));st=JSON.parse(hist.pop());sel=null;commit()}
 function redo(){if(!fut.length)return;hist.push(JSON.stringify(st));st=JSON.parse(fut.pop());sel=null;commit()}
@@ -41,3 +152,4 @@ const start=()=>{clampOps();size();build();setView('3d');tick();
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);const R=st.rooms.find(q=>h==='kids'?/الأطفال/.test(q.n):h==='bed'?/النوم/.test(q.n):h==='salon'?/الصالة/.test(q.n):h==='kitchen'?/المطبخ/.test(q.n):false);isolate(R?R.id:null)});
 (document.fonts?.load?document.fonts.load('700 56px "IBM Plex Sans Arabic"'):Promise.resolve()).catch(()=>{}).finally(start);
 }
+
